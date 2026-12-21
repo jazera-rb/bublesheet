@@ -886,15 +886,9 @@
                 </div>
               </div>
 
-              <div id="wrapNewQEssayLines" class="hidden grid grid-cols-2 gap-2">
-                <div>
-                  <label for="newQMaxScore" class="block text-[10px] font-semibold text-slate-600 mb-1">أعلى درجة (تبدأ من 0)</label>
-                  <input id="newQMaxScore" type="number" min="1" max="20" value="5" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600" />
-                </div>
-                <div>
-                  <label for="newQEssayLines" class="block text-[10px] font-semibold text-slate-600 mb-1">عدد الأسطر (0 لإخفائها)</label>
-                  <input id="newQEssayLines" type="number" min="0" max="15" value="2" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600" />
-                </div>
+              <div id="wrapNewQEssayLines" class="hidden">
+                <label for="newQMaxScore" class="block text-[10px] font-semibold text-slate-600 mb-1">أعلى درجة لكل فقرة (تبدأ من 0)</label>
+                <input id="newQMaxScore" type="number" min="1" max="20" value="5" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs text-center font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600" />
               </div>
 
               <button id="btnAddQuestion" type="button" class="w-full rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-2 transition shadow-sm">
@@ -1052,7 +1046,6 @@
         lblNewQItems: document.getElementById('lblNewQItems'),
         lblNewQChoices: document.getElementById('lblNewQChoices'),
         newQMaxScore: document.getElementById('newQMaxScore'),
-        newQEssayLines: document.getElementById('newQEssayLines'),
         wrapNewQCols: document.getElementById('wrapNewQCols'),
         wrapNewQRows: document.getElementById('wrapNewQRows'),
         wrapNewQOptionsRow: document.getElementById('wrapNewQOptionsRow'),
@@ -1197,7 +1190,7 @@
         mcq: { label: 'اختيار متعدد', defaultTitle: 'اختر الإجابة الصحيحة بتظليل الدائرة المناسبة', items: 10, cols: 2, choices: 4, mode: 'ar' },
         tf: { label: 'صواب وخطأ', defaultTitle: 'ظلّل الدائرة المناسبة (صواب أو خطأ)', items: 10, cols: 2, choices: 2, mode: 'tf_ar' },
         matching: { label: 'مزاوجة', defaultTitle: 'زاوج الفقرات (الأعمدة) بما يناسبها من الإجابات (الصفوف)', items: 6, cols: 1, choices: 6, mode: 'ar' },
-        essay: { label: 'مقالي', defaultTitle: 'الأسئلة المقالية — درجة كل فقرة (تظليل المصحح)', items: 3, cols: 1, choices: 4, mode: 'num', maxScore: 5, essayLines: 2 }
+        essay: { label: 'مقالي', defaultTitle: 'الأسئلة المقالية — درجة كل فقرة (تظليل المصحح)', items: 3, cols: 1, choices: 4, mode: 'num', maxScore: 5 }
       };
 
       const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي', 'ك', 'ل'];
@@ -1236,7 +1229,6 @@
         els.newQLabelMode.value = meta.mode;
         if (isEssay) {
           els.newQMaxScore.value = meta.maxScore != null ? meta.maxScore : 5;
-          els.newQEssayLines.value = meta.essayLines != null ? meta.essayLines : 2;
         }
       }
 
@@ -1247,12 +1239,9 @@
 
         if (q.type === 'essay') {
           const maxScore = Math.max(1, Math.min(20, Number(q.maxScore) || 5));
-          const rawLines = q.essayLines === 0 || q.essayLines === '0' ? 0 : (Number(q.essayLines) || 0);
-          const linesCount = Math.max(0, Math.min(15, rawLines));
           const scoreBubbles = Array.from({ length: maxScore + 1 }, (_, s) => `<span class="omr-bubble">${s}</span>`).join('');
           let itemsHtml = '';
           for (let i = 1; i <= totalItems; i++) {
-            const lines = linesCount > 0 ? '<div class="essay-line"></div>'.repeat(linesCount) : '';
             itemsHtml += `
               <div class="essay-item">
                 <div class="essay-item-head">
@@ -1262,7 +1251,6 @@
                     <div class="omr-bubbles">${scoreBubbles}</div>
                   </div>
                 </div>
-                ${lines}
               </div>
             `;
           }
@@ -1375,18 +1363,14 @@
               <input type="text" data-field="title" data-id="${escapeHtml(q.id)}" value="${escapeHtml(q.title)}" class="w-full rounded border border-slate-200 px-2 py-1 text-[11px] text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-600" />
 
               ${isEssay ? `
-                <div class="grid grid-cols-3 gap-1.5">
+                <div class="grid grid-cols-2 gap-1.5">
                   <div>
                     <label class="block text-[9px] font-semibold text-slate-500">الفقرات</label>
                     <input type="number" min="1" max="20" data-field="items" data-id="${escapeHtml(q.id)}" value="${Number(q.items) || 1}" class="w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] text-center font-bold" />
                   </div>
                   <div>
-                    <label class="block text-[9px] font-semibold text-slate-500">أعلى درجة</label>
+                    <label class="block text-[9px] font-semibold text-slate-500">أعلى درجة (تبدأ من 0)</label>
                     <input type="number" min="1" max="20" data-field="maxScore" data-id="${escapeHtml(q.id)}" value="${Number(q.maxScore) || 5}" class="w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] text-center font-bold" />
-                  </div>
-                  <div>
-                    <label class="block text-[9px] font-semibold text-slate-500">الأسطر</label>
-                    <input type="number" min="0" max="15" data-field="essayLines" data-id="${escapeHtml(q.id)}" value="${q.essayLines != null ? Number(q.essayLines) : 2}" class="w-full rounded border border-slate-200 px-1.5 py-1 text-[11px] text-center font-bold" />
                   </div>
                 </div>
               ` : isMatching ? `
@@ -1739,8 +1723,6 @@
         const rows = Math.max(1, Math.min(60, Number(els.newQRows.value) || Math.ceil(items / cols)));
         const choices = type === 'tf' ? 2 : Math.max(2, Math.min(12, Number(els.newQChoices.value) || meta.choices));
         const maxScore = Math.max(1, Math.min(20, Number(els.newQMaxScore.value) || 5));
-        const essayLinesRaw = els.newQEssayLines.value === '' ? 0 : Number(els.newQEssayLines.value);
-        const essayLines = Math.max(0, Math.min(15, isNaN(essayLinesRaw) ? 2 : essayLinesRaw));
         const newQ = {
           id: 'q_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
           type,
@@ -1750,8 +1732,7 @@
           rows,
           choices,
           labelMode: els.newQLabelMode.value || meta.mode,
-          maxScore,
-          essayLines
+          maxScore
         };
         if (!Array.isArray(state.questions)) state.questions = [];
         state.questions.push(newQ);
@@ -1771,8 +1752,6 @@
 
         if (field === 'title' || field === 'labelMode') {
           q[field] = target.value;
-        } else if (field === 'essayLines') {
-          q.essayLines = Math.max(0, Math.min(15, Number(target.value) || 0));
         } else {
           const val = Math.max(1, Number(target.value) || 1);
           q[field] = val;
