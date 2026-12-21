@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -56,14 +57,24 @@
       height: 297mm;
       background: #ffffff;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
-      padding: 12mm 14mm 10mm 14mm;
+      padding: 8mm;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
       position: relative;
       overflow: hidden;
       flex-shrink: 0;
       border-radius: 2px;
+    }
+
+    .page-frame {
+      flex: 1;
+      border: 1.5px solid #334155;
+      border-radius: 4px;
+      padding: 6mm 7mm 5mm 7mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
     }
 
     /* Formal School Header Frame */
@@ -78,7 +89,7 @@
     }
 
     .header-side-right {
-      text-align: right;
+      text-align: center;
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -87,7 +98,7 @@
     }
 
     .header-side-left {
-      text-align: right;
+      text-align: center;
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -284,19 +295,23 @@
     }
 
     .omr-bubble {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border-radius: 999px;
       border: 1.5px solid #334155;
       background: #ffffff;
-      color: #1e293b;
-      font-size: 10px;
+      color: #0f172a;
+      font-family: Tahoma, Arial, sans-serif;
+      font-size: 10.5px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       line-height: 1;
+      padding: 0;
+      text-align: center;
       flex-shrink: 0;
+      box-sizing: border-box;
     }
 
     .essay-list {
@@ -435,6 +450,9 @@
       box-shadow: none !important;
       border-radius: 0 !important;
     }
+    .exporting .page-frame {
+      border-color: #000000 !important;
+    }
     .exporting .sheet-body.is-empty {
       border: none !important;
       background: transparent !important;
@@ -540,6 +558,10 @@
 
       .logo-placeholder {
         display: none !important;
+      }
+
+      .page-frame {
+        border-color: #000000 !important;
       }
 
       .student-info-bar {
@@ -786,6 +808,24 @@
               <label for="fieldSeatNumber" class="block text-xs font-semibold text-slate-700 mb-1">رقم الجلوس</label>
               <input id="fieldSeatNumber" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: 1042 أو اتركه فارغاً" />
             </div>
+
+            <div class="pt-2 border-t border-slate-200 space-y-2">
+              <div class="flex items-center gap-2">
+                <button id="btnImportStudents" type="button" class="flex-1 rounded-lg border border-dashed border-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-800 transition flex items-center justify-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4"/>
+                  </svg>
+                  إدراج من ملف إكسل
+                </button>
+                <button id="btnClearStudents" type="button" class="hidden px-2.5 py-2 rounded-lg border border-rose-200 bg-white text-[11px] font-bold text-rose-600 hover:bg-rose-50 transition">
+                  مسح
+                </button>
+              </div>
+              <input id="inputStudentsExcel" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+              <p id="studentsImportStatus" class="text-[11px] text-slate-500 leading-relaxed">
+                يدعم ملفات <span class="font-semibold" dir="ltr">.xlsx / .xls / .csv</span> بعمودين: اسم الطالب ورقم الجلوس (ينشئ صفحة لكل طالب).
+              </p>
+            </div>
           </div>
         </section>
 
@@ -963,6 +1003,7 @@
         subject: 'الرياضيات',
         studentName: '',
         seatNumber: '',
+        students: [],
         mainLogo: '',
         mainLogoName: '',
         mainLogoSize: 72,
@@ -989,6 +1030,10 @@
         fieldSubject: document.getElementById('fieldSubject'),
         fieldStudentName: document.getElementById('fieldStudentName'),
         fieldSeatNumber: document.getElementById('fieldSeatNumber'),
+        btnImportStudents: document.getElementById('btnImportStudents'),
+        btnClearStudents: document.getElementById('btnClearStudents'),
+        inputStudentsExcel: document.getElementById('inputStudentsExcel'),
+        studentsImportStatus: document.getElementById('studentsImportStatus'),
         inputMainLogo: document.getElementById('inputMainLogo'),
         btnClearMainLogo: document.getElementById('btnClearMainLogo'),
         mainLogoName: document.getElementById('mainLogoName'),
@@ -1064,10 +1109,11 @@
           if (saved) {
             const parsed = JSON.parse(saved);
             state = { ...DEFAULTS, ...parsed };
-            state.pageCount = Math.max(1, Math.min(30, Number(state.pageCount) || 1));
+            state.pageCount = Math.max(1, Math.min(500, Number(state.pageCount) || 1));
             state.mainLogoSize = Math.max(36, Math.min(130, Number(state.mainLogoSize) || 72));
             state.footerLogoSize = Math.max(24, Math.min(90, Number(state.footerLogoSize) || 42));
             state.questions = Array.isArray(state.questions) ? state.questions : [];
+            state.students = Array.isArray(state.students) ? state.students : [];
           }
         } catch (err) {
           state = { ...DEFAULTS };
@@ -1094,6 +1140,14 @@
         els.fieldStudentName.value = state.studentName;
         els.fieldSeatNumber.value = state.seatNumber;
 
+        const importedCount = Array.isArray(state.students) ? state.students.length : 0;
+        els.btnClearStudents.classList.toggle('hidden', importedCount === 0);
+        if (importedCount > 0) {
+          els.studentsImportStatus.innerHTML = `<span class="font-bold text-emerald-700">تم استيراد ${importedCount} طالب</span> — تم إنشاء صفحة مستقلة لكل طالب باسمه ورقم جلوسه.`;
+        } else {
+          els.studentsImportStatus.innerHTML = 'يدعم ملفات <span class="font-semibold" dir="ltr">.xlsx / .xls / .csv</span> بعمودين: اسم الطالب ورقم الجلوس (ينشئ صفحة لكل طالب).';
+        }
+
         els.rangeMainLogoSize.value = state.mainLogoSize;
         els.mainLogoSizeVal.textContent = state.mainLogoSize + 'px';
         els.mainLogoName.textContent = state.mainLogoName ? ('الملف: ' + state.mainLogoName) : '';
@@ -1104,7 +1158,7 @@
         els.footerLogoName.textContent = state.footerLogoName ? ('الملف: ' + state.footerLogoName) : '';
         els.btnClearFooterLogo.classList.toggle('hidden', !state.footerLogo);
 
-        els.toolbarPageCount.textContent = '1 / ' + state.pageCount;
+        els.toolbarPageCount.textContent = importedCount > 0 ? `1 / 1 (${importedCount})` : ('1 / ' + state.pageCount);
         els.panelPageCount.textContent = String(state.pageCount);
         const disableRemove = state.pageCount <= 1;
         els.btnRemovePage.disabled = disableRemove;
@@ -1406,44 +1460,54 @@
           `<div class="header-line"><span class="header-line-label">المادة:</span><span class="font-bold">${escapeHtml(state.subject)}</span></div>`
         ].join('');
 
+        const importedStudents = Array.isArray(state.students) ? state.students : [];
+        const hasImportedStudents = importedStudents.length > 0;
+        const pageStudent = hasImportedStudents ? importedStudents[pageIndex - 1] : null;
+        const displayName = pageStudent ? pageStudent.name : state.studentName;
+        const displaySeat = pageStudent ? pageStudent.seat : state.seatNumber;
+
         return `
           <article class="a4-page" aria-label="صفحة ${pageIndex} من ${totalPages}">
-            <header class="sheet-header">
-              <div class="header-side-right">${rightLines}</div>
-              <div class="header-center-logo">${renderMainLogoHtml()}</div>
-              <div class="header-side-left">${leftLines}</div>
-            </header>
+            <div class="page-frame">
+              <div>
+                <header class="sheet-header">
+                  <div class="header-side-right">${rightLines}</div>
+                  <div class="header-center-logo">${renderMainLogoHtml()}</div>
+                  <div class="header-side-left">${leftLines}</div>
+                </header>
 
-            <div class="student-info-bar">
-              <div class="student-field">
-                <span class="student-field-label">اسم الطالب:</span>
-                <span class="student-field-value">${escapeHtml(state.studentName)}</span>
-              </div>
-              <div class="student-field">
-                <span class="student-field-label">رقم الجلوس:</span>
-                <span class="student-field-value">${escapeHtml(state.seatNumber)}</span>
-              </div>
-            </div>
-
-            ${(() => {
-              const qs = state.questions || [];
-              if (pageIndex === 1 && qs.length > 0) {
-                return `<section class="sheet-body has-questions">${qs.map(renderQuestionBlockHtml).join('')}</section>`;
-              }
-              return `
-                <section class="sheet-body is-empty">
-                  <div class="body-hint space-y-1">
-                    <p class="font-semibold text-slate-400">منطقة محتوى الصفحة (${pageIndex})</p>
-                    <p class="text-[11px] text-slate-400/80">${qs.length === 0 ? 'أضف سؤالاً من قسم «إضافة سؤال» في لوحة البيانات' : 'مساحة إضافية للأسئلة أو الملاحظات'}</p>
+                <div class="student-info-bar">
+                  <div class="student-field">
+                    <span class="student-field-label">اسم الطالب:</span>
+                    <span class="student-field-value">${escapeHtml(displayName)}</span>
                   </div>
-                </section>
-              `;
-            })()}
+                  <div class="student-field">
+                    <span class="student-field-label">رقم الجلوس:</span>
+                    <span class="student-field-value">${escapeHtml(displaySeat)}</span>
+                  </div>
+                </div>
+              </div>
 
-            <footer class="sheet-footer">
-              <div>${renderFooterLogoHtml()}</div>
-              <div class="page-number">( ${pageIndex} / ${totalPages} )</div>
-            </footer>
+              ${(() => {
+                const qs = state.questions || [];
+                if ((pageIndex === 1 || hasImportedStudents) && qs.length > 0) {
+                  return `<section class="sheet-body has-questions">${qs.map(renderQuestionBlockHtml).join('')}</section>`;
+                }
+                return `
+                  <section class="sheet-body is-empty">
+                    <div class="body-hint space-y-1">
+                      <p class="font-semibold text-slate-400">منطقة محتوى الصفحة (${pageIndex})</p>
+                      <p class="text-[11px] text-slate-400/80">${qs.length === 0 ? 'أضف سؤالاً من قسم «إضافة سؤال» في لوحة البيانات' : 'مساحة إضافية للأسئلة أو الملاحظات'}</p>
+                    </div>
+                  </section>
+                `;
+              })()}
+
+              <footer class="sheet-footer">
+                <div>${renderFooterLogoHtml()}</div>
+                <div class="page-number">( ${hasImportedStudents ? 1 : pageIndex} / ${hasImportedStudents ? 1 : totalPages} )</div>
+              </footer>
+            </div>
           </article>
         `;
       }
@@ -1514,7 +1578,7 @@
       }
 
       function changePageCount(delta) {
-        const next = Math.max(1, Math.min(30, state.pageCount + delta));
+        const next = Math.max(1, Math.min(500, state.pageCount + delta));
         if (next === state.pageCount) return;
         state.pageCount = next;
         saveState();
@@ -1533,6 +1597,87 @@
       handleTextInput('subject', els.fieldSubject);
       handleTextInput('studentName', els.fieldStudentName);
       handleTextInput('seatNumber', els.fieldSeatNumber);
+
+      // Bind Excel Students Import (.xlsx, .xls, .csv)
+      function extractStudentsFromRows(rows) {
+        if (!Array.isArray(rows) || !rows.length) return [];
+        const clean = (v) => String(v == null ? '' : v).trim();
+        const firstRow = (rows[0] || []).map(c => clean(c).toLowerCase());
+
+        let nameIdx = firstRow.findIndex(h => h.includes('اسم') || h.includes('طالب') || h.includes('name') || h.includes('student'));
+        let seatIdx = firstRow.findIndex(h => h.includes('جلوس') || h.includes('رقم') || h.includes('seat') || h.includes('id') || h.includes('no'));
+        const hasHeader = nameIdx !== -1 || seatIdx !== -1;
+
+        if (nameIdx === -1) nameIdx = 0;
+        if (seatIdx === -1) seatIdx = nameIdx === 0 ? 1 : 0;
+
+        const start = hasHeader ? 1 : 0;
+        const result = [];
+        for (let i = start; i < rows.length; i++) {
+          const row = rows[i] || [];
+          const name = clean(row[nameIdx]);
+          const seat = clean(row[seatIdx]);
+          if (name || seat) {
+            result.push({ name, seat });
+          }
+        }
+        return result;
+      }
+
+      els.btnImportStudents.addEventListener('click', () => {
+        els.inputStudentsExcel.value = '';
+        els.inputStudentsExcel.click();
+      });
+
+      els.inputStudentsExcel.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (typeof window.XLSX === 'undefined') {
+          showToast('تعذّر تحميل قارئ ملفات إكسل، تأكد من الاتصال بالإنترنت');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => {
+          showToast('تعذّرت قراءة الملف');
+        };
+        reader.onload = (ev) => {
+          try {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = window.XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            if (!firstSheetName) throw new Error('Empty workbook');
+            const sheet = workbook.Sheets[firstSheetName];
+            const rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            const students = extractStudentsFromRows(rows);
+            if (!students.length) {
+              showToast('لم يتم العثور على بيانات طلاب داخل الملف');
+              return;
+            }
+            state.students = students.slice(0, 500);
+            state.pageCount = state.students.length;
+            saveState();
+            syncInputsFromState();
+            renderPages();
+            fitZoom();
+            showToast(`تم استيراد ${state.students.length} طالب وإنشاء صفحاتهم`);
+          } catch (err) {
+            showToast('تعذّر تحليل ملف إكسل، تأكد من صحة الصيغة');
+          } finally {
+            els.inputStudentsExcel.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      els.btnClearStudents.addEventListener('click', () => {
+        state.students = [];
+        state.pageCount = 1;
+        saveState();
+        syncInputsFromState();
+        renderPages();
+        fitZoom();
+        showToast('تم مسح قائمة الطلاب المستوردة');
+      });
 
       // Bind Logo Uploads & Clear
       handleLogoUpload(els.inputMainLogo, 'mainLogo', 'mainLogoName', 'الشعار الرئيسي');
@@ -1713,7 +1858,7 @@
         }
       });
       els.btnConfirmReset.addEventListener('click', () => {
-        state = { ...DEFAULTS, questions: [] };
+        state = { ...DEFAULTS, questions: [], students: [] };
         els.inputMainLogo.value = '';
         els.inputFooterLogo.value = '';
         saveState();
@@ -1786,16 +1931,100 @@
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
         const pageEls = Array.from(els.pagesStack.querySelectorAll('.a4-page'));
+        const bubbleDataUrlCache = new Map();
+
+        function getBubblePng(text) {
+          if (bubbleDataUrlCache.has(text)) return bubbleDataUrlCache.get(text);
+          const size = 22;
+          const scaleFactor = 4;
+          const c = document.createElement('canvas');
+          c.width = size * scaleFactor;
+          c.height = size * scaleFactor;
+          const ctx = c.getContext('2d');
+          if (!ctx) return '';
+
+          const half = c.width / 2;
+          const strokeWidth = 1.5 * scaleFactor;
+          const radius = half - strokeWidth;
+
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.beginPath();
+          ctx.arc(half, half, radius, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = strokeWidth;
+          ctx.strokeStyle = '#000000';
+          ctx.stroke();
+
+          const fontSize = (text.length >= 2 ? 9.2 : 10.8) * scaleFactor;
+          ctx.fillStyle = '#000000';
+          ctx.font = `bold ${fontSize}px Tahoma, Arial, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, half, half + (0.6 * scaleFactor));
+
+          const dataUrl = c.toDataURL('image/png');
+          bubbleDataUrlCache.set(text, dataUrl);
+          return dataUrl;
+        }
+
         const canvases = [];
         try {
           for (const pageEl of pageEls) {
-            const canvas = await window.html2canvas(pageEl, {
-              scale: 2,
-              backgroundColor: '#ffffff',
-              useCORS: true,
-              logging: false
-            });
-            canvases.push(canvas);
+            const bubbles = Array.from(pageEl.querySelectorAll('.omr-bubble'));
+            const restoreList = [];
+
+            await Promise.all(bubbles.map((el) => {
+              const text = (el.textContent || '').trim();
+              const dataUrl = getBubblePng(text);
+              if (!dataUrl) return Promise.resolve();
+
+              const img = document.createElement('img');
+              img.width = 22;
+              img.height = 22;
+              img.style.width = '22px';
+              img.style.height = '22px';
+              img.style.display = 'block';
+              img.style.flexShrink = '0';
+              img.alt = text;
+
+              restoreList.push({
+                el,
+                prevHTML: el.innerHTML,
+                prevStyle: el.getAttribute('style')
+              });
+
+              el.style.border = 'none';
+              el.style.background = 'transparent';
+              el.style.padding = '0';
+              el.innerHTML = '';
+              el.appendChild(img);
+
+              return new Promise((resolve) => {
+                img.onload = () => resolve();
+                img.onerror = () => resolve();
+                img.src = dataUrl;
+                if (img.complete) resolve();
+              });
+            }));
+
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+            try {
+              const canvas = await window.html2canvas(pageEl, {
+                scale: 2,
+                backgroundColor: '#ffffff',
+                useCORS: true,
+                logging: false
+              });
+              canvases.push(canvas);
+            } finally {
+              restoreList.forEach(({ el, prevHTML, prevStyle }) => {
+                el.innerHTML = prevHTML;
+                if (prevStyle === null) el.removeAttribute('style');
+                else el.setAttribute('style', prevStyle);
+              });
+            }
           }
         } finally {
           document.body.classList.remove('exporting');
@@ -1869,10 +2098,11 @@
             throw new Error('Invalid QFR structure');
           }
           state = { ...DEFAULTS, ...loaded };
-          state.pageCount = Math.max(1, Math.min(30, Number(state.pageCount) || 1));
+          state.pageCount = Math.max(1, Math.min(500, Number(state.pageCount) || 1));
           state.mainLogoSize = Math.max(36, Math.min(130, Number(state.mainLogoSize) || 72));
           state.footerLogoSize = Math.max(24, Math.min(90, Number(state.footerLogoSize) || 42));
           state.questions = Array.isArray(state.questions) ? state.questions : [];
+          state.students = Array.isArray(state.students) ? state.students : [];
           saveState();
           syncInputsFromState();
           renderQuestionsPanel();
