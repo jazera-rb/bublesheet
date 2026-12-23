@@ -94,18 +94,18 @@
       text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      font-size: 12.5px;
-      line-height: 1.5;
+      gap: 2px;
+      font-size: 18px;
+      line-height: 1.35;
     }
 
     .header-side-left {
       text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      font-size: 12.5px;
-      line-height: 1.5;
+      gap: 2px;
+      font-size: 18px;
+      line-height: 1.35;
     }
 
     .header-line {
@@ -115,13 +115,13 @@
     }
 
     .header-line.bold {
-      font-weight: 700;
+      font-weight: 400;
       color: #0f172a;
     }
 
     .header-line-label {
-      color: #475569;
-      font-weight: 600;
+      color: #0f172a;
+      font-weight: 400;
       margin-left: 4px;
     }
 
@@ -154,44 +154,113 @@
       padding: 6px;
     }
 
-    /* Student Info Bar (Under Header) */
-    .student-info-bar {
-      display: grid;
-      grid-template-columns: 1.7fr 1fr;
-      gap: 12px;
-      margin-top: 10px;
-      padding: 8px 12px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 6px;
-      background: #f8fafc;
-      font-size: 13px;
-      align-items: center;
+    /* Student Info 2-Row Table (Under Header) */
+    .student-info-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 18px;
+      line-height: 1.3;
+      background: #ffffff;
+    }
+
+    .student-info-table td {
+      border: 1.5px solid #334155;
+      padding: 5px 8px;
+      vertical-align: middle;
+      text-align: right;
     }
 
     .student-field {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
+      justify-content: flex-start;
       gap: 6px;
       min-width: 0;
-      line-height: 1.5;
+      line-height: 1.35;
+      text-align: right;
     }
 
     .student-field-label {
       font-weight: 700;
       color: #0f766e;
       white-space: nowrap;
-      line-height: 1.5;
+      line-height: 1.35;
     }
 
     .student-field-value {
-      flex: 1;
       min-width: 0;
-      border-bottom: 1.5px dotted #94a3b8;
-      padding: 0 4px 0 4px;
-      min-height: 19px;
-      line-height: 1.5;
+      border-bottom: none;
+      padding: 0 4px;
+      min-height: 22px;
+      line-height: 1.35;
       color: #0f172a;
-      font-weight: 600;
+      font-weight: 700;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .student-field-value.no-line {
+      border-bottom: none;
+    }
+
+    .barcode-cell {
+      width: 135px;
+      text-align: center;
+      padding: 3px 6px !important;
+    }
+
+    .barcode-placeholder {
+      border: 1px dashed #94a3b8;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #64748b;
+      padding: 6px 4px;
+      line-height: 1.2;
+    }
+
+    .status-bubbles-cell {
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .status-bubbles-group {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .status-bubble-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Exam Instructions Box (shown only when non-empty) */
+    .instructions-box {
+      margin-top: 8px;
+      border: 1.2px solid #94a3b8;
+      border-radius: 5px;
+      background: #f8fafc;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #0f172a;
+    }
+
+    .instructions-box-title {
+      font-weight: 700;
+      color: #0f766e;
+      margin-bottom: 2px;
+      font-size: 12px;
+    }
+
+    .instructions-box-text {
+      white-space: pre-line;
       word-break: break-word;
     }
 
@@ -476,9 +545,35 @@
     .exporting .logo-placeholder {
       visibility: hidden !important;
     }
-    .exporting .student-info-bar {
-      background: transparent !important;
-      border-color: #64748b !important;
+    .exporting .student-info-table {
+      font-family: Tahoma, Arial, sans-serif !important;
+    }
+    .exporting .student-info-table td {
+      border-color: #000000 !important;
+      vertical-align: middle !important;
+      padding: 4px 8px 10px 8px !important;
+      line-height: 1.2 !important;
+    }
+    .exporting .student-field {
+      align-items: center !important;
+      line-height: 1.2 !important;
+    }
+    .exporting .student-field-label,
+    .exporting .student-field-value,
+    .exporting .status-bubble-item {
+      font-family: Tahoma, Arial, sans-serif !important;
+      line-height: 1.2 !important;
+    }
+    .exporting .status-bubbles-group {
+      align-items: center !important;
+    }
+    .exporting .barcode-placeholder {
+      border-color: #94a3b8 !important;
+    }
+    .exporting .instructions-box {
+      background: #ffffff !important;
+      border-color: #475569 !important;
+      font-family: Tahoma, Arial, sans-serif !important;
     }
     .exporting .omr-question {
       border-color: #475569 !important;
@@ -589,9 +684,8 @@
         border-color: #000000 !important;
       }
 
-      .student-info-bar {
-        background: transparent !important;
-        border-color: #64748b !important;
+      .student-info-table td {
+        border-color: #000000 !important;
       }
 
       .omr-question {
@@ -795,6 +889,11 @@
 
           <div class="space-y-2.5">
             <div>
+              <label for="fieldExamTitle" class="block text-xs font-semibold text-slate-700 mb-1">السطر الأول (عنوان الاختبار)</label>
+              <input id="fieldExamTitle" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="أسئلة الاختبار النهائي" />
+            </div>
+
+            <div>
               <label for="fieldYear" class="block text-xs font-semibold text-slate-700 mb-1">العام الدراسي</label>
               <input id="fieldYear" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: 1448 هـ" />
             </div>
@@ -805,22 +904,17 @@
             </div>
 
             <div>
-              <label for="fieldGrade" class="block text-xs font-semibold text-slate-700 mb-1">الصف الدراسي</label>
-              <input id="fieldGrade" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: الأول الثانوي" />
-            </div>
-
-            <div>
-              <label for="fieldSubject" class="block text-xs font-semibold text-slate-700 mb-1">المادة</label>
-              <input id="fieldSubject" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: الرياضيات" />
+              <label for="fieldLeftExtra" class="block text-xs font-semibold text-slate-700 mb-1">السطر الرابع (اختياري)</label>
+              <input id="fieldLeftExtra" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="فارغ أو أدخل نصاً إضافياً" />
             </div>
           </div>
         </section>
 
-        <!-- Section 4: Student Info (Under Header) -->
+        <!-- Section 4: Student Info Table (Under Header) -->
         <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
           <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
             <span class="w-6 h-6 rounded-md bg-teal-700 text-white text-xs font-bold flex items-center justify-center">4</span>
-            <h3 class="text-xs font-bold text-slate-800">بيانات الطالب — أسفل الترويسة</h3>
+            <h3 class="text-xs font-bold text-slate-800">جدول بيانات الطالب والمادة</h3>
           </div>
 
           <div class="space-y-2.5">
@@ -830,8 +924,19 @@
             </div>
 
             <div>
-              <label for="fieldSeatNumber" class="block text-xs font-semibold text-slate-700 mb-1">رقم الجلوس</label>
+              <label for="fieldSeatNumber" class="block text-xs font-semibold text-slate-700 mb-1">رقم الجلوس (يولّد الباركود تلقائياً)</label>
               <input id="fieldSeatNumber" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: 1042 أو اتركه فارغاً" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="fieldSubject" class="block text-xs font-semibold text-slate-700 mb-1">المادة</label>
+                <input id="fieldSubject" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: الرياضيات" />
+              </div>
+              <div>
+                <label for="fieldGrade" class="block text-xs font-semibold text-slate-700 mb-1">الصف</label>
+                <input id="fieldGrade" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: الأول الثانوي" />
+              </div>
             </div>
 
             <div class="pt-2 border-t border-slate-200 space-y-2">
@@ -850,6 +955,11 @@
               <p id="studentsImportStatus" class="text-[11px] text-slate-500 leading-relaxed">
                 يدعم ملفات <span class="font-semibold" dir="ltr">.xlsx / .xls / .csv</span> بعمودين: اسم الطالب ورقم الجلوس (ينشئ صفحة لكل طالب).
               </p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200">
+              <label for="fieldInstructions" class="block text-xs font-semibold text-slate-700 mb-1">تعليمات الاختبار (اختياري)</label>
+              <textarea id="fieldInstructions" rows="3" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition resize-y" placeholder="اتركه فارغاً لإخفائه من الصفحة، أو اكتب التعليمات هنا..."></textarea>
             </div>
           </div>
         </section>
@@ -935,31 +1045,60 @@
           </div>
         </section>
 
-        <!-- Section 6: Footer Extra Logo & Page Numbering -->
+        <!-- Section 6: Footer Extra Logo or Text & Page Numbering -->
         <section class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
           <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
             <span class="w-6 h-6 rounded-md bg-teal-700 text-white text-xs font-bold flex items-center justify-center">6</span>
-            <h3 class="text-xs font-bold text-slate-800">أسفل منتصف الصفحة (الشعار الإضافي)</h3>
+            <h3 class="text-xs font-bold text-slate-800">أسفل منتصف الصفحة (شعار أو نص)</h3>
           </div>
 
           <div class="space-y-2.5">
-            <div class="flex items-center gap-2">
-              <label for="inputFooterLogo" class="flex-1 cursor-pointer text-center rounded-lg border border-dashed border-teal-600 bg-teal-50/60 hover:bg-teal-50 px-3 py-2.5 text-xs font-semibold text-teal-800 transition">
-                إدراج الشعار الإضافي
-              </label>
-              <input id="inputFooterLogo" type="file" accept="image/*" class="hidden" />
-              <button id="btnClearFooterLogo" type="button" class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-rose-600 hover:bg-rose-50 transition hidden">
-                حذف
+            <!-- Mode Selector: Image vs Text -->
+            <div class="grid grid-cols-2 gap-1 bg-slate-200/70 p-1 rounded-lg">
+              <button id="btnFooterModeImage" type="button" class="py-1.5 text-[11px] font-bold rounded-md bg-white text-teal-800 shadow-sm transition">
+                إدراج شعار
+              </button>
+              <button id="btnFooterModeText" type="button" class="py-1.5 text-[11px] font-bold rounded-md text-slate-600 hover:text-slate-900 transition">
+                كتابة نص
               </button>
             </div>
-            <p id="footerLogoName" class="text-[11px] text-slate-500 truncate"></p>
 
-            <div>
-              <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
-                <span>حجم الشعار الإضافي</span>
-                <span id="footerLogoSizeVal" dir="ltr">42px</span>
+            <!-- Image Mode Controls -->
+            <div id="wrapFooterImageControls" class="space-y-2.5">
+              <div class="flex items-center gap-2">
+                <label for="inputFooterLogo" class="flex-1 cursor-pointer text-center rounded-lg border border-dashed border-teal-600 bg-teal-50/60 hover:bg-teal-50 px-3 py-2.5 text-xs font-semibold text-teal-800 transition">
+                  إدراج الشعار الإضافي
+                </label>
+                <input id="inputFooterLogo" type="file" accept="image/*" class="hidden" />
+                <button id="btnClearFooterLogo" type="button" class="px-3 py-2.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-rose-600 hover:bg-rose-50 transition hidden">
+                  حذف
+                </button>
               </div>
-              <input id="rangeFooterLogoSize" type="range" min="24" max="90" value="42" class="w-full" />
+              <p id="footerLogoName" class="text-[11px] text-slate-500 truncate"></p>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                  <span>حجم الشعار الإضافي</span>
+                  <span id="footerLogoSizeVal" dir="ltr">42px</span>
+                </div>
+                <input id="rangeFooterLogoSize" type="range" min="24" max="90" value="42" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Text Mode Controls -->
+            <div id="wrapFooterTextControls" class="hidden space-y-2.5">
+              <div>
+                <label for="fieldFooterText" class="block text-xs font-semibold text-slate-700 mb-1">النص أسفل منتصف الصفحة</label>
+                <input id="fieldFooterText" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition" placeholder="مثال: مع تمنياتنا للجميع بالتوفيق والنجاح" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                  <span>حجم خط النص</span>
+                  <span id="footerTextSizeVal" dir="ltr">13px</span>
+                </div>
+                <input id="rangeFooterTextSize" type="range" min="10" max="24" value="13" class="w-full" />
+              </div>
             </div>
 
             <div class="pt-1 border-t border-slate-200 flex items-center justify-between">
@@ -1025,19 +1164,25 @@
         ministry: 'وزارة التعليم',
         educationOffice: 'إدارة تعليم الرياض',
         school: 'مدرسة ثانوية الجزيرة',
+        examTitle: 'أسئلة الاختبار النهائي',
         year: '1448 هـ',
         term: 'الفصل الدراسي الأول',
+        leftExtra: '',
         grade: 'الأول الثانوي',
         subject: 'الرياضيات',
         studentName: '',
         seatNumber: '',
         students: [],
+        instructions: '',
         mainLogo: '',
         mainLogoName: '',
         mainLogoSize: 72,
+        footerMode: 'image',
         footerLogo: '',
         footerLogoName: '',
         footerLogoSize: 42,
+        footerText: '',
+        footerTextSize: 13,
         bubbleSize: 22,
         pageCount: 1,
         questions: []
@@ -1053,8 +1198,10 @@
         fieldMinistry: document.getElementById('fieldMinistry'),
         fieldEducationOffice: document.getElementById('fieldEducationOffice'),
         fieldSchool: document.getElementById('fieldSchool'),
+        fieldExamTitle: document.getElementById('fieldExamTitle'),
         fieldYear: document.getElementById('fieldYear'),
         fieldTerm: document.getElementById('fieldTerm'),
+        fieldLeftExtra: document.getElementById('fieldLeftExtra'),
         fieldGrade: document.getElementById('fieldGrade'),
         fieldSubject: document.getElementById('fieldSubject'),
         fieldStudentName: document.getElementById('fieldStudentName'),
@@ -1063,6 +1210,7 @@
         btnClearStudents: document.getElementById('btnClearStudents'),
         inputStudentsExcel: document.getElementById('inputStudentsExcel'),
         studentsImportStatus: document.getElementById('studentsImportStatus'),
+        fieldInstructions: document.getElementById('fieldInstructions'),
         inputMainLogo: document.getElementById('inputMainLogo'),
         btnClearMainLogo: document.getElementById('btnClearMainLogo'),
         mainLogoName: document.getElementById('mainLogoName'),
@@ -1089,6 +1237,13 @@
         rangeBubbleSize: document.getElementById('rangeBubbleSize'),
         bubbleSizeVal: document.getElementById('bubbleSizeVal'),
         questionsList: document.getElementById('questionsList'),
+        btnFooterModeImage: document.getElementById('btnFooterModeImage'),
+        btnFooterModeText: document.getElementById('btnFooterModeText'),
+        wrapFooterImageControls: document.getElementById('wrapFooterImageControls'),
+        wrapFooterTextControls: document.getElementById('wrapFooterTextControls'),
+        fieldFooterText: document.getElementById('fieldFooterText'),
+        rangeFooterTextSize: document.getElementById('rangeFooterTextSize'),
+        footerTextSizeVal: document.getElementById('footerTextSizeVal'),
         rangeFooterLogoSize: document.getElementById('rangeFooterLogoSize'),
         footerLogoSizeVal: document.getElementById('footerLogoSizeVal'),
         btnAddPage: document.getElementById('btnAddPage'),
@@ -1170,12 +1325,15 @@
         els.fieldMinistry.value = state.ministry;
         els.fieldEducationOffice.value = state.educationOffice;
         els.fieldSchool.value = state.school;
+        els.fieldExamTitle.value = state.examTitle;
         els.fieldYear.value = state.year;
         els.fieldTerm.value = state.term;
+        els.fieldLeftExtra.value = state.leftExtra;
         els.fieldGrade.value = state.grade;
         els.fieldSubject.value = state.subject;
         els.fieldStudentName.value = state.studentName;
         els.fieldSeatNumber.value = state.seatNumber;
+        els.fieldInstructions.value = state.instructions || '';
 
         const importedCount = Array.isArray(state.students) ? state.students.length : 0;
         els.btnClearStudents.classList.toggle('hidden', importedCount === 0);
@@ -1192,6 +1350,20 @@
 
         els.rangeFooterLogoSize.value = state.footerLogoSize;
         els.footerLogoSizeVal.textContent = state.footerLogoSize + 'px';
+
+        const isTextMode = state.footerMode === 'text';
+        els.wrapFooterImageControls.classList.toggle('hidden', isTextMode);
+        els.wrapFooterTextControls.classList.toggle('hidden', !isTextMode);
+        els.btnFooterModeImage.className = isTextMode
+          ? 'py-1.5 text-[11px] font-bold rounded-md text-slate-600 hover:text-slate-900 transition'
+          : 'py-1.5 text-[11px] font-bold rounded-md bg-white text-teal-800 shadow-sm transition';
+        els.btnFooterModeText.className = isTextMode
+          ? 'py-1.5 text-[11px] font-bold rounded-md bg-white text-teal-800 shadow-sm transition'
+          : 'py-1.5 text-[11px] font-bold rounded-md text-slate-600 hover:text-slate-900 transition';
+        els.fieldFooterText.value = state.footerText || '';
+        const ftSize = Math.max(10, Math.min(24, Number(state.footerTextSize) || 13));
+        els.rangeFooterTextSize.value = ftSize;
+        els.footerTextSizeVal.textContent = ftSize + 'px';
 
         const bSize = Math.max(16, Math.min(34, Number(state.bubbleSize) || 22));
         els.rangeBubbleSize.value = bSize;
@@ -1222,6 +1394,14 @@
       }
 
       function renderFooterLogoHtml() {
+        if (state.footerMode === 'text') {
+          const ft = (state.footerText || '').trim();
+          const ftSize = Math.max(10, Math.min(24, Number(state.footerTextSize) || 13));
+          if (!ft) {
+            return `<div class="logo-placeholder" style="min-width:120px; height:28px; flex-direction:row; padding:4px 10px;"><span>نص تذييل الصفحة</span></div>`;
+          }
+          return `<div style="font-size:${ftSize}px; font-weight:700; color:#0f172a; text-align:center; line-height:1.4;">${escapeHtml(ft)}</div>`;
+        }
         if (state.footerLogo) {
           return `<img src="${state.footerLogo}" alt="الشعار الإضافي" class="logo-img" style="max-height:${state.footerLogoSize}px; max-width:${Math.round(state.footerLogoSize * 2.2)}px;" />`;
         }
@@ -1478,6 +1658,39 @@
         }).join('');
       }
 
+      function renderBarcodeSvg(code) {
+        const clean = String(code || '').trim();
+        if (!clean) {
+          return `<div class="barcode-placeholder">الباركود</div>`;
+        }
+        // Clean deterministic Code-style SVG bars for visual/seat reference
+        let seed = 0;
+        for (let i = 0; i < clean.length; i++) {
+          seed = ((seed << 5) - seed + clean.charCodeAt(i)) | 0;
+        }
+        let bars = '';
+        let x = 4;
+        const totalBars = 34;
+        for (let i = 0; i < totalBars; i++) {
+          const isGuard = (i < 2 || i >= totalBars - 2);
+          const bit = isGuard ? 1 : (((seed >> (i % 16)) ^ (i * 7 + clean.charCodeAt(i % clean.length))) & 1);
+          const w = isGuard ? 2 : (bit ? 2.6 : 1.4);
+          if (bit || isGuard || i % 3 === 0) {
+            bars += `<rect x="${x.toFixed(1)}" y="2" width="${w}" height="28" fill="#000000"/>`;
+          }
+          x += w + (bit ? 1.1 : 1.6);
+        }
+        const totalW = Math.ceil(x + 4);
+        return `
+          <div class="flex flex-col items-center justify-center leading-none">
+            <svg width="${Math.min(122, totalW)}" height="30" viewBox="0 0 ${totalW} 32" xmlns="http://www.w3.org/2000/svg" aria-label="باركود ${escapeHtml(clean)}">
+              ${bars}
+            </svg>
+            <span style="font-family:Tahoma,Arial,sans-serif;font-size:9px;font-weight:700;color:#0f172a;margin-top:1px;" dir="ltr">${escapeHtml(clean)}</span>
+          </div>
+        `;
+      }
+
       function buildPageHtml(pageIndex, totalPages) {
         const rightLines = [
           `<div class="header-line bold">${escapeHtml(state.country)}</div>`,
@@ -1487,10 +1700,10 @@
         ].join('');
 
         const leftLines = [
-          `<div class="header-line"><span class="header-line-label">العام الدراسي:</span><span class="font-bold">${escapeHtml(state.year)}</span></div>`,
-          `<div class="header-line"><span class="header-line-label">الفترة الدراسية:</span><span class="font-bold">${escapeHtml(state.term)}</span></div>`,
-          `<div class="header-line"><span class="header-line-label">الصف الدراسي:</span><span class="font-bold">${escapeHtml(state.grade)}</span></div>`,
-          `<div class="header-line"><span class="header-line-label">المادة:</span><span class="font-bold">${escapeHtml(state.subject)}</span></div>`
+          `<div class="header-line">${escapeHtml(state.examTitle)}</div>`,
+          `<div class="header-line"><span class="header-line-label">العام الدراسي:</span><span>${escapeHtml(state.year)}</span></div>`,
+          `<div class="header-line"><span class="header-line-label">الفترة الدراسية:</span><span>${escapeHtml(state.term)}</span></div>`,
+          `<div class="header-line">${state.leftExtra ? escapeHtml(state.leftExtra) : '&nbsp;'}</div>`
         ].join('');
 
         const importedStudents = Array.isArray(state.students) ? state.students : [];
@@ -1509,16 +1722,54 @@
                   <div class="header-side-left">${leftLines}</div>
                 </header>
 
-                <div class="student-info-bar">
-                  <div class="student-field">
-                    <span class="student-field-label">اسم الطالب:</span>
-                    <span class="student-field-value">${displayName ? escapeHtml(displayName) : '&nbsp;'}</span>
+                <table class="student-info-table">
+                  <tbody>
+                    <tr>
+                      <td style="width: 52%;">
+                        <div class="student-field">
+                          <span class="student-field-label">اسم الطالب:</span>
+                          <span class="student-field-value${hasImportedStudents && displayName ? ' no-line' : ''}">${displayName ? escapeHtml(displayName) : '&nbsp;'}</span>
+                        </div>
+                      </td>
+                      <td class="barcode-cell" rowspan="1">
+                        ${renderBarcodeSvg(displaySeat)}
+                      </td>
+                      <td style="width: 26%;">
+                        <div class="student-field">
+                          <span class="student-field-label">رقم الجلوس:</span>
+                          <span class="student-field-value${hasImportedStudents && displaySeat ? ' no-line' : ''}" dir="ltr" style="text-align:center;">${displaySeat ? escapeHtml(displaySeat) : '&nbsp;'}</span>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="student-field">
+                          <span class="student-field-label">المادة:</span>
+                          <span class="student-field-value no-line">${state.subject ? escapeHtml(state.subject) : '&nbsp;'}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div class="student-field">
+                          <span class="student-field-label">الصف:</span>
+                          <span class="student-field-value no-line">${state.grade ? escapeHtml(state.grade) : '&nbsp;'}</span>
+                        </div>
+                      </td>
+                      <td class="status-bubbles-cell">
+                        <div class="status-bubbles-group">
+                          <span class="status-bubble-item"><span class="omr-bubble"></span>غاش</span>
+                          <span class="status-bubble-item"><span class="omr-bubble"></span>غائب</span>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                ${(state.instructions || '').trim() ? `
+                  <div class="instructions-box">
+                    <div class="instructions-box-title">تعليمات الاختبار:</div>
+                    <div class="instructions-box-text">${escapeHtml(state.instructions.trim())}</div>
                   </div>
-                  <div class="student-field">
-                    <span class="student-field-label">رقم الجلوس:</span>
-                    <span class="student-field-value">${displaySeat ? escapeHtml(displaySeat) : '&nbsp;'}</span>
-                  </div>
-                </div>
+                ` : ''}
               </div>
 
               ${(() => {
@@ -1624,12 +1875,15 @@
       handleTextInput('ministry', els.fieldMinistry);
       handleTextInput('educationOffice', els.fieldEducationOffice);
       handleTextInput('school', els.fieldSchool);
+      handleTextInput('examTitle', els.fieldExamTitle);
       handleTextInput('year', els.fieldYear);
       handleTextInput('term', els.fieldTerm);
+      handleTextInput('leftExtra', els.fieldLeftExtra);
       handleTextInput('grade', els.fieldGrade);
       handleTextInput('subject', els.fieldSubject);
       handleTextInput('studentName', els.fieldStudentName);
       handleTextInput('seatNumber', els.fieldSeatNumber);
+      handleTextInput('instructions', els.fieldInstructions);
 
       // Bind Excel Students Import (.xlsx, .xls, .csv)
       function extractStudentsFromRows(rows) {
@@ -1745,6 +1999,34 @@
       els.rangeFooterLogoSize.addEventListener('input', () => {
         state.footerLogoSize = Number(els.rangeFooterLogoSize.value);
         els.footerLogoSizeVal.textContent = state.footerLogoSize + 'px';
+        saveState();
+        renderPages();
+      });
+
+      els.btnFooterModeImage.addEventListener('click', () => {
+        state.footerMode = 'image';
+        saveState();
+        syncInputsFromState();
+        renderPages();
+      });
+
+      els.btnFooterModeText.addEventListener('click', () => {
+        state.footerMode = 'text';
+        saveState();
+        syncInputsFromState();
+        renderPages();
+      });
+
+      els.fieldFooterText.addEventListener('input', () => {
+        state.footerText = els.fieldFooterText.value;
+        saveState();
+        renderPages();
+      });
+
+      els.rangeFooterTextSize.addEventListener('input', () => {
+        const size = Math.max(10, Math.min(24, Number(els.rangeFooterTextSize.value) || 13));
+        state.footerTextSize = size;
+        els.footerTextSizeVal.textContent = size + 'px';
         saveState();
         renderPages();
       });
@@ -1925,7 +2207,15 @@
       function buildSafeBaseFilename() {
         const subject = (state.subject || 'نموذج').trim().replace(/[\\/:*?"<>|]+/g, '-');
         const grade = (state.grade || '').trim().replace(/[\\/:*?"<>|]+/g, '-');
-        return [subject, grade].filter(Boolean).join('_') || 'omr-template';
+        const hasExcelStudents = Array.isArray(state.students) && state.students.length > 0;
+        const isManualEmpty = !(state.studentName || '').trim() && !(state.seatNumber || '').trim();
+        let statusTag = '';
+        if (hasExcelStudents) {
+          statusTag = 'بالاسماء';
+        } else if (isManualEmpty) {
+          statusTag = 'فارغ';
+        }
+        return [subject, grade, statusTag].filter(Boolean).join('_') || 'omr-template';
       }
 
       function triggerDownload(url, filename) {
