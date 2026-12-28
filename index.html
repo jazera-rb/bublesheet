@@ -2266,7 +2266,45 @@
         a.remove();
       }
 
-      function exportQfr() {
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, filename);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function requestSaveHandle(filename, description, mimeType, extension) {
+        if (typeof window.showSaveFilePicker !== 'function') {
+          return { supported: false, handle: null, cancelled: false };
+        }
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{
+              description,
+              accept: { [mimeType]: [extension] }
+            }]
+          });
+          return { supported: true, handle, cancelled: false };
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            return { supported: true, handle: null, cancelled: true };
+          }
+          // Blocked by browser/iframe policy -> fall back to regular download
+          return { supported: false, handle: null, cancelled: false };
+        }
+      }
+
+      async function writeBlobToHandle(handle, blob) {
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+      }
+
+      async function exportQfr() {
+        const filename = buildSafeBaseFilename() + '.qfr';
+        const picker = await requestSaveHandle(filename, 'ملف مشروع قوالب التصحيح الآلي (QFR)', 'application/json', '.qfr');
+        if (picker.cancelled) return;
+
         const payload = {
           format: 'QFR',
           version: 1,
@@ -2274,9 +2312,19 @@
           data: state
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        triggerDownload(url, buildSafeBaseFilename() + '.qfr');
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        if (picker.handle) {
+          try {
+            await writeBlobToHandle(picker.handle, blob);
+            showToast('تم حفظ ملف المشروع بنجاح');
+            return;
+          } catch (err) {
+            downloadBlob(blob, filename);
+            showToast('تم تنزيل ملف المشروع بصيغة QFR');
+            return;
+          }
+        }
+        downloadBlob(blob, filename);
         showToast('تم حفظ ملف المشروع بصيغة QFR');
       }
 
@@ -2405,13 +2453,35 @@
       }
 
       async function exportJpeg() {
+        const base = buildSafeBaseFilename();
+        const isSinglePage = state.pageCount === 1;
+        let picker = { supported: false, handle: null, cancelled: false };
+
+        if (isSinglePage) {
+          picker = await requestSaveHandle(base + '.jpeg', 'صورة JPEG', 'image/jpeg', '.jpeg');
+          if (picker.cancelled) return;
+        }
+
         showToast('جاري تجهيز صورة JPEG...');
         const canvases = await captureA4Pages();
         if (!canvases || !canvases.length) {
           showToast('تعذّر تحميل محرّك التصدير؛ يمكنك استخدام زر الطباعة');
           return;
         }
-        const base = buildSafeBaseFilename();
+
+        if (isSinglePage && picker.handle) {
+          try {
+            const blob = await new Promise((resolve) => canvases[0].toBlob(resolve, 'image/jpeg', 0.95));
+            if (blob) {
+              await writeBlobToHandle(picker.handle, blob);
+              showToast('تم حفظ صورة JPEG بنجاح');
+              return;
+            }
+          } catch (err) {
+            // Fall through to standard download
+          }
+        }
+
         canvases.forEach((canvas, idx) => {
           const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
           const name = canvases.length === 1 ? `${base}.jpeg` : `${base}_p${idx + 1}.jpeg`;
@@ -2427,6 +2497,11 @@
           window.print();
           return;
         }
+
+        const filename = buildSafeBaseFilename() + '.pdf';
+        const picker = await requestSaveHandle(filename, 'ملف PDF', 'application/pdf', '.pdf');
+        if (picker.cancelled) return;
+
         showToast('جاري تجهيز ملف PDF...');
         const canvases = await captureA4Pages();
         if (!canvases || !canvases.length) {
@@ -2440,7 +2515,21 @@
           const imgData = canvas.toDataURL('image/jpeg', 0.95);
           pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
         });
-        pdf.save(buildSafeBaseFilename() + '.pdf');
+
+        if (picker.handle) {
+          try {
+            const pdfBlob = pdf.output('blob');
+            await writeBlobToHandle(picker.handle, pdfBlob);
+            showToast('تم حفظ ملف PDF بنجاح');
+            return;
+          } catch (err) {
+            pdf.save(filename);
+            showToast('تم حفظ ملف PDF بنجاح');
+            return;
+          }
+        }
+
+        pdf.save(filename);
         showToast('تم حفظ ملف PDF بنجاح');
       }
 
