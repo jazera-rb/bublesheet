@@ -2645,9 +2645,9 @@
             const pageRect = page1El.getBoundingClientRect();
             const firstRow = page1El.querySelector('.student-info-table tbody tr');
             const cells = firstRow ? firstRow.querySelectorAll('td') : [];
-            const nameValEl = cells[0] ? cells[0].querySelector('.student-field-value') : null;
-            const seatValEl = cells[2] ? cells[2].querySelector('.student-field-value') : null;
+            const nameCellEl = cells[0] || null;
             const barcodeCellEl = cells[1] || null;
+            const seatCellEl = cells[2] || null;
 
             const relBox = (el) => {
               if (!el) return null;
@@ -2660,50 +2660,59 @@
               };
             };
 
-            const nameBox = relBox(nameValEl);
+            const nameCellBox = relBox(nameCellEl);
             const barcodeBox = relBox(barcodeCellEl);
-            const seatBox = relBox(seatValEl);
+            const seatCellBox = relBox(seatCellEl);
 
             const baseCanvas = await captureSinglePageCanvas(page1El, scale);
-            const page1DataUrl = baseCanvas.toDataURL('image/jpeg', jpegQuality);
-            pdf.addImage(page1DataUrl, 'JPEG', 0, 0, 210, 297, 'p_1', 'FAST');
-
             const workCanvas = document.createElement('canvas');
             workCanvas.width = baseCanvas.width;
             workCanvas.height = baseCanvas.height;
             const wCtx = workCanvas.getContext('2d');
             const fmt = state.barcodeFormat === 'CODE39' ? 'CODE39' : 'CODE128';
 
-            for (let i = 0; i < importedStudents.length; i++) {
-              const stu = importedStudents[i] || { name: '', seat: '' };
-              const pageNum = i + 2;
-
+            function drawStudentRow(nameText, seatText) {
+              const inset = 2.5 * scale;
               wCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
               wCtx.drawImage(baseCanvas, 0, 0);
 
-              // Clear & draw Student Name
-              if (nameBox) {
+              // Redraw entire Name Cell (label + value) cleanly with zero overlap
+              if (nameCellBox) {
+                const x = nameCellBox.x + inset;
+                const y = nameCellBox.y + inset;
+                const w = nameCellBox.w - inset * 2;
+                const h = nameCellBox.h - inset * 2;
                 wCtx.fillStyle = '#ffffff';
-                wCtx.fillRect(nameBox.x - 2, nameBox.y - 2, nameBox.w + 4, nameBox.h + 6);
-                if (stu.name) {
+                wCtx.fillRect(x, y, w, h);
+
+                const rightX = x + w - (6 * scale);
+                wCtx.textAlign = 'right';
+                wCtx.textBaseline = 'middle';
+                wCtx.direction = 'rtl';
+
+                wCtx.fillStyle = '#0f766e';
+                wCtx.font = `bold ${Math.round(15 * scale)}px Tahoma, Arial, sans-serif`;
+                wCtx.fillText('اسم الطالب:', rightX, y + h * 0.30, w - (12 * scale));
+
+                if (nameText) {
                   wCtx.fillStyle = '#0f172a';
                   wCtx.font = `bold ${Math.round(16 * scale)}px Tahoma, Arial, sans-serif`;
-                  wCtx.textAlign = 'right';
-                  wCtx.textBaseline = 'middle';
-                  wCtx.direction = 'rtl';
-                  wCtx.fillText(String(stu.name), nameBox.x + nameBox.w - (2 * scale), nameBox.y + nameBox.h / 2, nameBox.w - (4 * scale));
+                  wCtx.fillText(String(nameText), rightX, y + h * 0.72, w - (12 * scale));
                 }
               }
 
-              // Clear & draw real ISO Barcode
+              // Redraw entire Barcode Cell cleanly
               if (barcodeBox) {
-                const pad = 2.5 * scale;
+                const x = barcodeBox.x + inset;
+                const y = barcodeBox.y + inset;
+                const w = barcodeBox.w - inset * 2;
+                const h = barcodeBox.h - inset * 2;
                 wCtx.fillStyle = '#ffffff';
-                wCtx.fillRect(barcodeBox.x + pad, barcodeBox.y + pad, barcodeBox.w - pad * 2, barcodeBox.h - pad * 2);
-                const bcCanvas = makeBarcodeCanvas(stu.seat, fmt);
+                wCtx.fillRect(x, y, w, h);
+                const bcCanvas = makeBarcodeCanvas(seatText, fmt);
                 if (bcCanvas) {
-                  const maxW = Math.min(142 * scale, barcodeBox.w - pad * 3);
-                  const drawH = Math.min(34 * scale, barcodeBox.h - pad * 3);
+                  const maxW = Math.min(142 * scale, w - (4 * scale));
+                  const drawH = Math.min(34 * scale, h - (4 * scale));
                   const ratio = bcCanvas.width / bcCanvas.height;
                   let drawW = drawH * ratio;
                   let finalH = drawH;
@@ -2711,8 +2720,8 @@
                     drawW = maxW;
                     finalH = drawW / ratio;
                   }
-                  const dx = barcodeBox.x + (barcodeBox.w - drawW) / 2;
-                  const dy = barcodeBox.y + (barcodeBox.h - finalH) / 2;
+                  const dx = x + (w - drawW) / 2;
+                  const dy = y + (h - finalH) / 2;
                   wCtx.imageSmoothingEnabled = false;
                   wCtx.drawImage(bcCanvas, dx, dy, drawW, finalH);
                   wCtx.imageSmoothingEnabled = true;
@@ -2721,20 +2730,42 @@
                 }
               }
 
-              // Clear & draw Seat Number
-              if (seatBox) {
+              // Redraw entire Seat Cell (label + value) cleanly with zero overlap
+              if (seatCellBox) {
+                const x = seatCellBox.x + inset;
+                const y = seatCellBox.y + inset;
+                const w = seatCellBox.w - inset * 2;
+                const h = seatCellBox.h - inset * 2;
                 wCtx.fillStyle = '#ffffff';
-                wCtx.fillRect(seatBox.x - 2, seatBox.y - 2, seatBox.w + 4, seatBox.h + 6);
-                if (stu.seat) {
-                  wCtx.fillStyle = '#0f172a';
-                  wCtx.font = `bold ${Math.round(17 * scale)}px Tahoma, Arial, sans-serif`;
-                  wCtx.textAlign = 'center';
-                  wCtx.textBaseline = 'middle';
+                wCtx.fillRect(x, y, w, h);
+
+                const centerX = x + w / 2;
+                wCtx.textAlign = 'center';
+                wCtx.textBaseline = 'middle';
+
+                wCtx.direction = 'rtl';
+                wCtx.fillStyle = '#0f766e';
+                wCtx.font = `bold ${Math.round(15 * scale)}px Tahoma, Arial, sans-serif`;
+                wCtx.fillText('رقم الجلوس:', centerX, y + h * 0.30, w - (6 * scale));
+
+                if (seatText) {
                   wCtx.direction = 'ltr';
-                  wCtx.fillText(String(stu.seat), seatBox.x + seatBox.w / 2, seatBox.y + seatBox.h / 2, seatBox.w - (2 * scale));
+                  wCtx.fillStyle = '#0f172a';
+                  wCtx.font = `bold ${Math.round(16.5 * scale)}px Tahoma, Arial, sans-serif`;
+                  wCtx.fillText(String(seatText), centerX, y + h * 0.72, w - (6 * scale));
                 }
               }
+            }
 
+            // Stamp Page 1 (Answer Key) with the exact same renderer so all pages look identical
+            drawStudentRow('نموذج اجابة', '0000');
+            pdf.addImage(workCanvas.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, 'p_1', 'FAST');
+
+            for (let i = 0; i < importedStudents.length; i++) {
+              const stu = importedStudents[i] || { name: '', seat: '' };
+              const pageNum = i + 2;
+
+              drawStudentRow(stu.name, stu.seat);
               pdf.addPage('a4', 'portrait');
               pdf.addImage(workCanvas.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, 'p_' + pageNum, 'FAST');
 
