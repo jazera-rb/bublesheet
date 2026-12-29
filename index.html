@@ -2295,9 +2295,22 @@
       }
 
       async function writeBlobToHandle(handle, blob) {
+        if (!blob || blob.size === 0) {
+          throw new Error('Empty output blob');
+        }
+        const buffer = await blob.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        if (!bytes.length) {
+          throw new Error('Empty output bytes');
+        }
         const writable = await handle.createWritable();
-        await writable.write(blob);
-        await writable.close();
+        try {
+          await writable.write({ type: 'write', position: 0, data: bytes });
+          await writable.close();
+        } catch (err) {
+          try { await writable.abort(); } catch (_) {}
+          throw err;
+        }
       }
 
       async function exportQfr() {
@@ -2472,7 +2485,7 @@
         if (isSinglePage && picker.handle) {
           try {
             const blob = await new Promise((resolve) => canvases[0].toBlob(resolve, 'image/jpeg', 0.95));
-            if (blob) {
+            if (blob && blob.size > 0) {
               await writeBlobToHandle(picker.handle, blob);
               showToast('تم حفظ صورة JPEG بنجاح');
               return;
@@ -2516,20 +2529,22 @@
           pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
         });
 
+        const pdfArrayBuffer = pdf.output('arraybuffer');
+        const pdfBlob = new Blob([pdfArrayBuffer], { type: 'application/pdf' });
+
         if (picker.handle) {
           try {
-            const pdfBlob = pdf.output('blob');
             await writeBlobToHandle(picker.handle, pdfBlob);
             showToast('تم حفظ ملف PDF بنجاح');
             return;
           } catch (err) {
-            pdf.save(filename);
-            showToast('تم حفظ ملف PDF بنجاح');
+            downloadBlob(pdfBlob, filename);
+            showToast('تم تنزيل ملف PDF بنجاح');
             return;
           }
         }
 
-        pdf.save(filename);
+        downloadBlob(pdfBlob, filename);
         showToast('تم حفظ ملف PDF بنجاح');
       }
 
