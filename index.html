@@ -2615,9 +2615,6 @@
         const totalPages = hasStudents ? (importedStudents.length + 1) : state.pageCount;
         const filename = buildSafeBaseFilename() + '.pdf';
 
-        const picker = await requestSaveHandle(filename, 'ملف PDF', 'application/pdf', '.pdf');
-        if (picker.cancelled) return;
-
         showToast(`جاري تجهيز ملف PDF (1 / ${totalPages})...`);
 
         const prevTransform = els.pagesStack.style.transform;
@@ -2629,8 +2626,8 @@
         els.scaleSpacer.style.width = 'auto';
         els.scaleSpacer.style.height = 'auto';
 
-        const scale = totalPages > 15 ? 1.5 : 2;
-        const jpegQuality = totalPages > 15 ? 0.85 : 0.94;
+        const scale = totalPages > 50 ? 1.35 : (totalPages > 15 ? 1.5 : 2);
+        const jpegQuality = totalPages > 50 ? 0.8 : (totalPages > 15 ? 0.85 : 0.94);
         const { jsPDF } = jsPdfNs;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
 
@@ -2669,7 +2666,7 @@
 
             const baseCanvas = await captureSinglePageCanvas(page1El, scale);
             const page1DataUrl = baseCanvas.toDataURL('image/jpeg', jpegQuality);
-            pdf.addImage(page1DataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+            pdf.addImage(page1DataUrl, 'JPEG', 0, 0, 210, 297, 'p_1', 'FAST');
 
             const workCanvas = document.createElement('canvas');
             workCanvas.width = baseCanvas.width;
@@ -2739,7 +2736,7 @@
               }
 
               pdf.addPage('a4', 'portrait');
-              pdf.addImage(workCanvas.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+              pdf.addImage(workCanvas.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, 'p_' + pageNum, 'FAST');
 
               if (pageNum % 5 === 0 || pageNum === totalPages) {
                 showToast(`جاري تجهيز ملف PDF (${pageNum} / ${totalPages})...`);
@@ -2757,17 +2754,14 @@
               showToast(`جاري تجهيز ملف PDF (${i + 1} / ${pageEls.length})...`);
               const c = await captureSinglePageCanvas(pageEls[i], scale);
               if (i > 0) pdf.addPage('a4', 'portrait');
-              pdf.addImage(c.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+              pdf.addImage(c.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, 'p_' + (i + 1), 'FAST');
               c.width = 0;
               c.height = 0;
               await new Promise(r => setTimeout(r, 0));
             }
           }
         } catch (err) {
-          if (picker.handle) {
-            try { const w = await picker.handle.createWritable(); await w.abort(); } catch (_) {}
-          }
-          showToast('تعذّر تجهيز ملف PDF، يرجى تجربة زر الطباعة');
+          showToast('تعذّر تجهيز ملف PDF: ' + (err && err.message ? err.message : 'خطأ غير معروف'));
           return;
         } finally {
           document.body.classList.remove('exporting');
@@ -2776,28 +2770,27 @@
           els.scaleSpacer.style.height = prevHeight;
         }
 
-        const pdfArrayBuffer = pdf.output('arraybuffer');
-        const pdfBlob = new Blob([pdfArrayBuffer], { type: 'application/pdf' });
-
-        if (!pdfBlob || pdfBlob.size < 1000) {
-          showToast('تعذّر إنشاء ملف PDF سليم، يرجى استخدام زر الطباعة');
-          return;
-        }
-
-        if (picker.handle) {
-          try {
-            await writeBlobToHandle(picker.handle, pdfBlob);
-            showToast(`تم حفظ ملف PDF بنجاح (${totalPages} صفحة)`);
-            return;
-          } catch (err) {
-            downloadBlob(pdfBlob, filename);
-            showToast(`تم تنزيل ملف PDF بنجاح (${totalPages} صفحة)`);
+        try {
+          const pdfBytes = new Uint8Array(pdf.output('arraybuffer'));
+          const isValidPdf = pdfBytes.length > 1000
+            && pdfBytes[0] === 0x25 && pdfBytes[1] === 0x50
+            && pdfBytes[2] === 0x44 && pdfBytes[3] === 0x46; // %PDF
+          if (!isValidPdf) {
+            showToast('تعذّر التحقق من سلامة ملف PDF، يرجى استخدام زر الطباعة');
             return;
           }
+          const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+          const sizeMb = (pdfBytes.length / (1024 * 1024)).toFixed(1);
+          downloadBlob(pdfBlob, filename);
+          showToast(`تم حفظ ملف PDF سليم (${totalPages} صفحة - ${sizeMb} MB)`);
+        } catch (err) {
+          try {
+            pdf.save(filename);
+            showToast(`تم حفظ ملف PDF (${totalPages} صفحة)`);
+          } catch (_) {
+            showToast('الذاكرة غير كافية لحفظ هذا العدد، يرجى استخدام زر الطباعة ← Save as PDF');
+          }
         }
-
-        downloadBlob(pdfBlob, filename);
-        showToast(`تم حفظ ملف PDF بنجاح (${totalPages} صفحة)`);
       }
 
       els.saveMenu.addEventListener('click', (e) => {
