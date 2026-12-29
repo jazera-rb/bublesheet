@@ -2503,6 +2503,105 @@
         showToast('تم حفظ صورة JPEG بنجاح');
       }
 
+      function makeBarcodeCanvas(code, fmt) {
+        const clean = String(code || '').trim();
+        if (!clean || typeof window.JsBarcode !== 'function') return null;
+        try {
+          const bc = document.createElement('canvas');
+          window.JsBarcode(bc, clean, {
+            format: fmt === 'CODE39' ? 'CODE39' : 'CODE128',
+            width: 2,
+            height: 44,
+            displayValue: false,
+            background: '#ffffff',
+            lineColor: '#000000',
+            margin: 10
+          });
+          return bc;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async function captureSinglePageCanvas(pageEl, scale) {
+        const bubbleDataUrlCache = new Map();
+        const exportBubbleSize = Math.max(16, Math.min(34, Number(state.bubbleSize) || 22));
+
+        function getBubblePng(text) {
+          const cacheKey = `${exportBubbleSize}_${text}`;
+          if (bubbleDataUrlCache.has(cacheKey)) return bubbleDataUrlCache.get(cacheKey);
+          const size = exportBubbleSize;
+          const sf = 4;
+          const c = document.createElement('canvas');
+          c.width = size * sf;
+          c.height = size * sf;
+          const ctx = c.getContext('2d');
+          if (!ctx) return '';
+          const half = c.width / 2;
+          const sw = 1.5 * sf;
+          ctx.beginPath();
+          ctx.arc(half, half, half - sw, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = sw;
+          ctx.strokeStyle = '#000000';
+          ctx.stroke();
+          const fontSize = (text.length >= 2 ? size * 0.41 : size * 0.48) * sf;
+          ctx.fillStyle = '#000000';
+          ctx.font = `bold ${fontSize}px Tahoma, Arial, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, half, half + (0.6 * sf));
+          const dataUrl = c.toDataURL('image/png');
+          bubbleDataUrlCache.set(cacheKey, dataUrl);
+          return dataUrl;
+        }
+
+        const bubbles = Array.from(pageEl.querySelectorAll('.omr-bubble'));
+        const restoreList = [];
+        await Promise.all(bubbles.map((el) => {
+          const text = (el.textContent || '').trim();
+          const dataUrl = getBubblePng(text);
+          if (!dataUrl) return Promise.resolve();
+          const img = document.createElement('img');
+          img.width = exportBubbleSize;
+          img.height = exportBubbleSize;
+          img.style.width = exportBubbleSize + 'px';
+          img.style.height = exportBubbleSize + 'px';
+          img.style.display = 'block';
+          img.style.flexShrink = '0';
+          img.alt = text;
+          restoreList.push({ el, prevHTML: el.innerHTML, prevStyle: el.getAttribute('style') });
+          el.style.border = 'none';
+          el.style.background = 'transparent';
+          el.style.padding = '0';
+          el.innerHTML = '';
+          el.appendChild(img);
+          return new Promise((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+            img.src = dataUrl;
+            if (img.complete) resolve();
+          });
+        }));
+
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        try {
+          return await window.html2canvas(pageEl, {
+            scale,
+            backgroundColor: '#ffffff',
+            useCORS: true,
+            logging: false
+          });
+        } finally {
+          restoreList.forEach(({ el, prevHTML, prevStyle }) => {
+            el.innerHTML = prevHTML;
+            if (prevStyle === null) el.removeAttribute('style');
+            else el.setAttribute('style', prevStyle);
+          });
+        }
+      }
+
       async function exportPdf() {
         const jsPdfNs = window.jspdf;
         if (typeof window.html2canvas !== 'function' || !jsPdfNs || !jsPdfNs.jsPDF) {
@@ -2511,41 +2610,194 @@
           return;
         }
 
+        const importedStudents = Array.isArray(state.students) ? state.students : [];
+        const hasStudents = importedStudents.length > 0;
+        const totalPages = hasStudents ? (importedStudents.length + 1) : state.pageCount;
         const filename = buildSafeBaseFilename() + '.pdf';
+
         const picker = await requestSaveHandle(filename, 'ملف PDF', 'application/pdf', '.pdf');
         if (picker.cancelled) return;
 
-        showToast('جاري تجهيز ملف PDF...');
-        const canvases = await captureA4Pages();
-        if (!canvases || !canvases.length) {
-          window.print();
-          return;
-        }
+        showToast(`جاري تجهيز ملف PDF (1 / ${totalPages})...`);
+
+        const prevTransform = els.pagesStack.style.transform;
+        const prevWidth = els.scaleSpacer.style.width;
+        const prevHeight = els.scaleSpacer.style.height;
+
+        document.body.classList.add('exporting');
+        els.pagesStack.style.transform = 'none';
+        els.scaleSpacer.style.width = 'auto';
+        els.scaleSpacer.style.height = 'auto';
+
+        const scale = totalPages > 15 ? 1.5 : 2;
+        const jpegQuality = totalPages > 15 ? 0.85 : 0.94;
         const { jsPDF } = jsPdfNs;
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-        canvases.forEach((canvas, idx) => {
-          if (idx > 0) pdf.addPage('a4', 'portrait');
-          const imgData = canvas.toDataURL('image/jpeg', 0.95);
-          pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
-        });
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+
+        try {
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const pageEls = Array.from(els.pagesStack.querySelectorAll('.a4-page'));
+          if (!pageEls.length) {
+            throw new Error('No pages found');
+          }
+
+          if (hasStudents) {
+            // Ultra-fast, low-memory mode for 200+ students:
+            // Capture Page 1 once, then stamp only Name / Barcode / Seat Number per student directly onto a reusable canvas!
+            const page1El = pageEls[0];
+            const pageRect = page1El.getBoundingClientRect();
+            const firstRow = page1El.querySelector('.student-info-table tbody tr');
+            const cells = firstRow ? firstRow.querySelectorAll('td') : [];
+            const nameValEl = cells[0] ? cells[0].querySelector('.student-field-value') : null;
+            const seatValEl = cells[2] ? cells[2].querySelector('.student-field-value') : null;
+            const barcodeCellEl = cells[1] || null;
+
+            const relBox = (el) => {
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              return {
+                x: (r.left - pageRect.left) * scale,
+                y: (r.top - pageRect.top) * scale,
+                w: r.width * scale,
+                h: r.height * scale
+              };
+            };
+
+            const nameBox = relBox(nameValEl);
+            const barcodeBox = relBox(barcodeCellEl);
+            const seatBox = relBox(seatValEl);
+
+            const baseCanvas = await captureSinglePageCanvas(page1El, scale);
+            const page1DataUrl = baseCanvas.toDataURL('image/jpeg', jpegQuality);
+            pdf.addImage(page1DataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+
+            const workCanvas = document.createElement('canvas');
+            workCanvas.width = baseCanvas.width;
+            workCanvas.height = baseCanvas.height;
+            const wCtx = workCanvas.getContext('2d');
+            const fmt = state.barcodeFormat === 'CODE39' ? 'CODE39' : 'CODE128';
+
+            for (let i = 0; i < importedStudents.length; i++) {
+              const stu = importedStudents[i] || { name: '', seat: '' };
+              const pageNum = i + 2;
+
+              wCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+              wCtx.drawImage(baseCanvas, 0, 0);
+
+              // Clear & draw Student Name
+              if (nameBox) {
+                wCtx.fillStyle = '#ffffff';
+                wCtx.fillRect(nameBox.x - 2, nameBox.y - 2, nameBox.w + 4, nameBox.h + 6);
+                if (stu.name) {
+                  wCtx.fillStyle = '#0f172a';
+                  wCtx.font = `bold ${Math.round(16 * scale)}px Tahoma, Arial, sans-serif`;
+                  wCtx.textAlign = 'right';
+                  wCtx.textBaseline = 'middle';
+                  wCtx.direction = 'rtl';
+                  wCtx.fillText(String(stu.name), nameBox.x + nameBox.w - (2 * scale), nameBox.y + nameBox.h / 2, nameBox.w - (4 * scale));
+                }
+              }
+
+              // Clear & draw real ISO Barcode
+              if (barcodeBox) {
+                const pad = 2.5 * scale;
+                wCtx.fillStyle = '#ffffff';
+                wCtx.fillRect(barcodeBox.x + pad, barcodeBox.y + pad, barcodeBox.w - pad * 2, barcodeBox.h - pad * 2);
+                const bcCanvas = makeBarcodeCanvas(stu.seat, fmt);
+                if (bcCanvas) {
+                  const maxW = Math.min(142 * scale, barcodeBox.w - pad * 3);
+                  const drawH = Math.min(34 * scale, barcodeBox.h - pad * 3);
+                  const ratio = bcCanvas.width / bcCanvas.height;
+                  let drawW = drawH * ratio;
+                  let finalH = drawH;
+                  if (drawW > maxW) {
+                    drawW = maxW;
+                    finalH = drawW / ratio;
+                  }
+                  const dx = barcodeBox.x + (barcodeBox.w - drawW) / 2;
+                  const dy = barcodeBox.y + (barcodeBox.h - finalH) / 2;
+                  wCtx.imageSmoothingEnabled = false;
+                  wCtx.drawImage(bcCanvas, dx, dy, drawW, finalH);
+                  wCtx.imageSmoothingEnabled = true;
+                  bcCanvas.width = 0;
+                  bcCanvas.height = 0;
+                }
+              }
+
+              // Clear & draw Seat Number
+              if (seatBox) {
+                wCtx.fillStyle = '#ffffff';
+                wCtx.fillRect(seatBox.x - 2, seatBox.y - 2, seatBox.w + 4, seatBox.h + 6);
+                if (stu.seat) {
+                  wCtx.fillStyle = '#0f172a';
+                  wCtx.font = `bold ${Math.round(17 * scale)}px Tahoma, Arial, sans-serif`;
+                  wCtx.textAlign = 'center';
+                  wCtx.textBaseline = 'middle';
+                  wCtx.direction = 'ltr';
+                  wCtx.fillText(String(stu.seat), seatBox.x + seatBox.w / 2, seatBox.y + seatBox.h / 2, seatBox.w - (2 * scale));
+                }
+              }
+
+              pdf.addPage('a4', 'portrait');
+              pdf.addImage(workCanvas.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+
+              if (pageNum % 5 === 0 || pageNum === totalPages) {
+                showToast(`جاري تجهيز ملف PDF (${pageNum} / ${totalPages})...`);
+                await new Promise(r => setTimeout(r, 0));
+              }
+            }
+
+            baseCanvas.width = 0;
+            baseCanvas.height = 0;
+            workCanvas.width = 0;
+            workCanvas.height = 0;
+          } else {
+            // Standard mode (no Excel list): capture one page at a time & free memory immediately
+            for (let i = 0; i < pageEls.length; i++) {
+              showToast(`جاري تجهيز ملف PDF (${i + 1} / ${pageEls.length})...`);
+              const c = await captureSinglePageCanvas(pageEls[i], scale);
+              if (i > 0) pdf.addPage('a4', 'portrait');
+              pdf.addImage(c.toDataURL('image/jpeg', jpegQuality), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+              c.width = 0;
+              c.height = 0;
+              await new Promise(r => setTimeout(r, 0));
+            }
+          }
+        } catch (err) {
+          if (picker.handle) {
+            try { const w = await picker.handle.createWritable(); await w.abort(); } catch (_) {}
+          }
+          showToast('تعذّر تجهيز ملف PDF، يرجى تجربة زر الطباعة');
+          return;
+        } finally {
+          document.body.classList.remove('exporting');
+          els.pagesStack.style.transform = prevTransform;
+          els.scaleSpacer.style.width = prevWidth;
+          els.scaleSpacer.style.height = prevHeight;
+        }
 
         const pdfArrayBuffer = pdf.output('arraybuffer');
         const pdfBlob = new Blob([pdfArrayBuffer], { type: 'application/pdf' });
 
+        if (!pdfBlob || pdfBlob.size < 1000) {
+          showToast('تعذّر إنشاء ملف PDF سليم، يرجى استخدام زر الطباعة');
+          return;
+        }
+
         if (picker.handle) {
           try {
             await writeBlobToHandle(picker.handle, pdfBlob);
-            showToast('تم حفظ ملف PDF بنجاح');
+            showToast(`تم حفظ ملف PDF بنجاح (${totalPages} صفحة)`);
             return;
           } catch (err) {
             downloadBlob(pdfBlob, filename);
-            showToast('تم تنزيل ملف PDF بنجاح');
+            showToast(`تم تنزيل ملف PDF بنجاح (${totalPages} صفحة)`);
             return;
           }
         }
 
         downloadBlob(pdfBlob, filename);
-        showToast('تم حفظ ملف PDF بنجاح');
+        showToast(`تم حفظ ملف PDF بنجاح (${totalPages} صفحة)`);
       }
 
       els.saveMenu.addEventListener('click', (e) => {
